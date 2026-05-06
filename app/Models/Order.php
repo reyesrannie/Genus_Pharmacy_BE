@@ -2,9 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\AccountTitle;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Order extends Model
 {
@@ -24,9 +25,24 @@ class Order extends Model
         "uom_id",
         "uom_code",
         "uom_description",
+
+        "account_title_id",
+        "account_title_code",
+        "account_title_name",
         "quantity",
         "quantity_from",
         "remarks",
         "deleted_at",
     ];
+    public function account_title()
+    {
+        return $this->belongsToMany(
+            AccountTitle::class,
+            "material_account_title",
+            "material_id",
+            "account_title_id",
+            "material_id",
+            "id"
+        );
+    }
 }

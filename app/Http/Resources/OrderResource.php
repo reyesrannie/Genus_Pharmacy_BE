@@ -23,6 +23,11 @@ class OrderResource extends JsonResource
                 "code" => $this->material_code,
                 "name" => $this->material_name,
             ],
+            "account_title" => [
+                "id" => $this->account_title_id,
+                "code" => $this->account_title_code,
+                "name" => $this->account_title_name,
+            ],
             "category" => [
                 "id" => $this->category_id,
                 "name" => $this->category_name,

@@ -63,7 +63,7 @@ class TransactionController extends Controller
 
     //     return ReturnFunction::response_function(Message::DISPLAY, $order);
     // }
-    
+
     public function um_pharmacy(Request $request)
     {
         $status = $request->status;
@@ -146,7 +146,12 @@ class TransactionController extends Controller
                 "material_id" => $request["order"][$key]["material"]["id"],
                 "material_code" => $request["order"][$key]["material"]["code"],
                 "material_name" => $request["order"][$key]["material"]["name"],
-
+                "account_title_id" =>
+                    $request["order"][$key]["account_title"]["id"],
+                "account_title_code" =>
+                    $request["order"][$key]["account_title"]["code"],
+                "account_title_name" =>
+                    $request["order"][$key]["account_title"]["name"],
                 "uom_id" => $request["order"][$key]["uom"]["id"],
                 "uom_code" => $request["order"][$key]["uom"]["code"],
                 "uom_description" =>
@@ -256,6 +261,10 @@ class TransactionController extends Controller
                     "material_id" => $value["material"]["id"],
                     "material_code" => $value["material"]["code"],
                     "material_name" => $value["material"]["name"],
+
+                    "account_title_id" => $value["account_title"]["id"],
+                    "account_title_code" => $value["account_title"]["code"],
+                    "account_title_name" => $value["account_title"]["name"],
 
                     "uom_id" => $value["uom"]["id"],
                     "uom_code" => $value["uom"]["code"],

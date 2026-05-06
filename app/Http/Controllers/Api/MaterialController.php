@@ -25,7 +25,13 @@ class MaterialController extends Controller
         $material = Material::when($status === "inactive", function ($query) {
             $query->onlyTrashed();
         })
-            ->with("category", "uom", "warehouse")
+            ->with(
+                "category",
+                "uom",
+                "warehouse",
+                "account_title.account_title"
+            )
+            ->orderByDesc("updated_at")
             ->useFilters()
             ->dynamicPaginate();
 
@@ -46,9 +52,16 @@ class MaterialController extends Controller
             "warehouse_id" => $request->warehouse_id,
         ]);
         $material->save();
+        $account_title = $request["account_title"];
 
+        foreach ($account_title as $key => $value) {
+            MaterialAccountTitle::create([
+                "material_id" => $material->id,
+                "account_title_id" => $account_title[$key]["account_title_id"],
+            ]);
+        }
         $material = $material
-            ->with("category", "uom", "warehouse")
+            ->with("category", "uom", "warehouse", "account_title")
             ->firstWhere("id", $material->id);
 
         return ReturnFunction::save(Message::SAVE, $material);
@@ -56,6 +69,32 @@ class MaterialController extends Controller
 
     public function update(MaterialRequest $request, $id)
     {
+        $account_title = $request->account_title;
+
+        $newTaggedAccount = collect($account_title)
+            ->pluck("account_title_id")
+            ->toArray();
+
+        $currentTaggedAccount = MaterialAccountTitle::where("material_id", $id)
+            ->get()
+            ->pluck("account_title_id")
+            ->toArray();
+
+        foreach ($currentTaggedAccount as $account_title_id) {
+            if (!in_array($account_title_id, $newTaggedAccount)) {
+                MaterialAccountTitle::where("material_id", $id)
+                    ->where("account_title_id", $account_title_id)
+                    ->delete();
+            }
+        }
+        foreach ($account_title as $index => $value) {
+            if (!in_array($value["account_title_id"], $currentTaggedAccount)) {
+                MaterialAccountTitle::create([
+                    "material_id" => $id,
+                    "account_title_id" => $value["account_title_id"],
+                ]);
+            }
+        }
         $material = Material::find($id);
 
         $not_found = Material::where("id", $id)->get();
@@ -72,7 +111,7 @@ class MaterialController extends Controller
         ]);
 
         $material = $material
-            ->with("category", "uom")
+            ->with("category", "uom", "account_title")
             ->firstWhere("id", $material->id);
 
         return ReturnFunction::response_function(Message::UPDATE, $material);
@@ -127,10 +166,32 @@ class MaterialController extends Controller
                 "uom_id" => $uom_id->id,
                 "warehouse_id" => $warehouse_id->id,
             ]);
+
+            $material
+                ->account_title_sync()
+                ->sync($file_import["account_title"]);
         }
         return ReturnFunction::save(
             Message::IMPORT,
             $material->orderByDesc("created_at")->get()
         );
+    }
+    public function elixir_material(Request $request)
+    {
+        $material = Material::with(
+            "category",
+            "uom",
+            "warehouse",
+            "account_title.account_title"
+        )
+            ->withTrashed()
+            ->useFilters()
+            ->dynamicPaginate();
+
+        if ($material->isEmpty()) {
+            return ReturnFunction::not_found(Message::NOT_FOUND);
+        }
+
+        return ReturnFunction::response_function(Message::DISPLAY, $material);
     }
 }
